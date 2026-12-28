@@ -31,7 +31,7 @@ def find_homonymous_students(df: pd.DataFrame) -> Tuple[bool, int, pd.Series, st
     repeated=surname_count[surname_count>1].index
     filter_df=df[df["surname"].isin(repeated)]
     
-    filter_df_courses=filter_df.groupby('курс').size()
+    filter_df_courses = df.groupby("курс")["surname"].apply(lambda s: int(s.duplicated(keep=False).sum()))
     filter_df_groupmax=filter_df.groupby('группа').size().idxmax()
     
     return (not filter_df.empty), len(filter_df), filter_df_courses,filter_df_groupmax
@@ -73,7 +73,12 @@ def faculty_statistics(data: pd.DataFrame) -> Tuple[pd.DataFrame, Tuple[str, int
     а также определяет факультеты с максимальным и минимальным числом студентов.
     """
     faculty_count = data['факультет'].value_counts()
-    return faculty_count, faculty_count.idxmax(), faculty_count.idxmin()
+    faculty_counts = faculty_count.rename("количество").reset_index()
+    return (
+        faculty_counts,
+        (faculty_count.idxmax(), int(faculty_count.max())),
+        (faculty_count.idxmin(), int(faculty_count.min())),
+    )
 
 # Задача 5
 def course_statistics(data: pd.DataFrame) -> Tuple[pd.Series, pd.Series]:
@@ -131,10 +136,8 @@ def highest_avg_grade_faculty(data: pd.DataFrame) -> Tuple[str, str, int]:
     s_otch = faculty_st[faculty_st["patronim"] != ""]
         
     faculty_st['gender']= s_otch["patronim"].str.lower().apply(gender_identification)
-    gender_average=faculty_st.groupby('gender')['средний_балл'].mean()
-        
-    return faculty, gender_average.idxmax(), gender_average.max()
-
+    gender_average = faculty_st[faculty_st["gender"] != "unknown"].groupby("gender")["средний_балл"].mean()
+    return faculty, gender_average.idxmax(), int(round(gender_average.max()))
 
 # Задача 9
 def find_consecutive_students(data: pd.DataFrame) -> pd.DataFrame:
